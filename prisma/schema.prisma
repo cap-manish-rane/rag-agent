@@ -1,0 +1,56 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id        String       @id @default(uuid())
+  email     String       @unique
+  password  String
+  name      String
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+  reports   Report[]
+  sources   DataSource[]
+}
+
+model DataSource {
+  id        String   @id @default(uuid())
+  userId    String
+  type      String   // "file" | "api" | "database"
+  name      String
+  config    Json     // connection config or file metadata
+  preview   Json?    // sample rows for display
+  columns   Json?    // column metadata
+  rowCount  Int?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  reports   Report[]
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Report {
+  id         String     @id @default(uuid())
+  userId     String
+  sourceId   String
+  title      String
+  status     String     @default("queued") // "queued" | "processing" | "complete" | "failed"
+  model      String     @default("llama3.2") // "llama3.2" | "mistral"
+  prompt     String?    // custom user prompt / instructions
+  kpis       Json?      // extracted KPI objects
+  narrative  Json?      // section array [{ heading, content }]
+  chartSpecs Json?      // chart configuration objects
+  rawData    Json?      // source data snapshot
+  errorMsg   String?    // error message if failed
+  jobId      String?    // BullMQ job ID
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  source     DataSource @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+}
